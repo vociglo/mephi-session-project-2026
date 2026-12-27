@@ -1,0 +1,7 @@
+mephi-dev:x:1002:user2,user3,user1
+curators:x:4444:curator1,curator2
+user2:x:5502:
+user3:x:5503:
+curator1:x:5504:
+curator2:x:5505:
+mephi-capture:x:5506:user1

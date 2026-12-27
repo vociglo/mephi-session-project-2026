@@ -1,0 +1,35 @@
+  Файл: /data/mephi-2026
+  Размер: 4096      	Блоков: 16         Блок В/В: 4096   каталог
+Устройство: fd00h/64768d	Инода: 522244      Ссылки: 2
+Доступ: (2770/drwxrws---)  Uid: (    0/    root)   Gid: ( 1002/mephi-dev)
+Контекст: unconfined_u:object_r:default_t:s0
+Доступ:        2026-12-27 17:27:27.820625274 +0300
+Модифицирован: 2026-12-27 17:27:35.122663641 +0300
+Изменён:       2026-12-27 17:27:35.122663641 +0300
+Создан:        -
+  Файл: /mephi-web
+  Размер: 4096      	Блоков: 8          Блок В/В: 4096   каталог
+Устройство: 811h/2065d	Инода: 2           Ссылки: 3
+Доступ: (0755/drwxr-xr-x)  Uid: (    0/    root)   Gid: (    0/    root)
+Контекст: system_u:object_r:httpd_sys_content_t:s0
+Доступ:        2026-12-27 17:20:25.163718949 +0300
+Модифицирован: 2026-12-27 17:18:33.722004242 +0300
+Изменён:       2026-12-27 17:20:25.162718943 +0300
+Создан:        -
+drwxr-xr-x. 3 root root system_u:object_r:httpd_sys_content_t:s0 4096 дек 27 17:18 /mephi-web
+-rw-r--r--. 1 root root system_u:object_r:httpd_sys_content_t:s0   29 дек 27 17:36 /mephi-web/index.html
+# file: /data/mephi-2026
+# owner: root
+# group: mephi-dev
+# flags: -s-
+user::rwx
+group::rwx
+group:curators:r-x
+mask::rwx
+other::---
+default:user::rwx
+default:group::rwx
+default:group:curators:r-x
+default:mask::rwx
+default:other::---
+

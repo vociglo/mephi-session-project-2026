@@ -1,0 +1,6 @@
+дек 27 17:37:15 mephi-2026.domain.local systemd[1]: Starting The nginx HTTP and reverse proxy server...
+дек 27 17:37:16 mephi-2026.domain.local nginx[841]: nginx: [warn] could not build optimal types_hash, you should increase either types_hash_max_size: 1024 or types_hash_bucket_size: 64; ignoring types_hash_bucket_size
+дек 27 17:37:16 mephi-2026.domain.local nginx[841]: nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+дек 27 17:37:16 mephi-2026.domain.local nginx[841]: nginx: configuration file /etc/nginx/nginx.conf test is successful
+дек 27 17:37:17 mephi-2026.domain.local nginx[872]: nginx: [warn] could not build optimal types_hash, you should increase either types_hash_max_size: 1024 or types_hash_bucket_size: 64; ignoring types_hash_bucket_size
+дек 27 17:37:17 mephi-2026.domain.local systemd[1]: Started The nginx HTTP and reverse proxy server.

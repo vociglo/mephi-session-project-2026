@@ -1,0 +1,417 @@
+    1  sudo -i
+    2  ip a
+    3  reboot
+    4  sudo -i
+    5  ps -eo pid,ruid,euid,user,comm | awk 'NR==1 || ($2>=1000 && $2!=0 && $3==0)'
+    6  sudo -i
+    7  su - user1
+    8  whoami
+    9  reboot
+   10  sudo -i
+   11  ip -4 -br a
+   12  nmcli device status
+   13  nmcli connection show --active
+   14  nmcli -f ipv4.method connection show
+   15  nmcli connection show --active
+   16  nmcli connection show enp0s1 | grep ipv4.method
+   17  sudo hostnamectl set-hostname mephi-2026.domain.local
+   18  hostname
+   19  hostnamectl
+   20  ip route
+   21  ping -c 4 8.8.8.8
+   22  ip route
+   23  nmcli device show enp0s1 | grep -E 'IP4.ADDRESS|IP4.GATEWAY|IP4.DNS'
+   24  ping -c 4 192.168.64.1
+   25  ip a
+   26  ping 192.168.1.1
+   27  ping google.com
+   28  printenv SSH_CONNECTION
+   29  systemctl is-active firewalld
+   30  sudo iptables -S
+   31  sudo iptables-save -t filter > "$HOME/iptables-before-lab.rules"
+   32  cat "$HOME/iptables-before-lab.rules"
+   33  cat > "$HOME/iptables-lab.rules" <<'EOF'
+   34  *filter
+   35  :INPUT DROP [0:0]
+   36  :FORWARD DROP [0:0]
+   37  :OUTPUT ACCEPT [0:0]
+   38  -A INPUT -i lo -j ACCEPT
+   39  -A INPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+   40  -A INPUT -s 192.168.1.112/32 -p tcp --dport 22 -m conntrack --ctstate NEW -j ACCEPT
+   41  -A INPUT -s 192.168.1.112/32 -p tcp --dport 80 -m conntrack --ctstate NEW -j ACCEPT
+   42  -A INPUT -s 192.168.1.112/32 -p tcp --dport 443 -m conntrack --ctstate NEW -j ACCEPT
+   43  COMMIT
+   44  EOF
+   45  whoami
+   46  ip -4 -br addr
+   47  cat /etc/os-release
+   48  systeml is-active sshd
+   49  systemctl is-active sshd
+   50  cat "$HOME/iptables-lab.rules"
+   51  sudo iptables-restore --test < "$HOME/iptables-lab.rules"
+   52  cat > "$HOME/iptables-lab.rules" <<'EOF'
+   53  *filter
+   54  :INPUT DROP [0:0]
+   55  :FORWARD DROP [0:0]
+   56  :OUTPUT ACCEPT [0:0]
+   57  -A INPUT -i lo -j ACCEPT
+   58  -A INPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+   59  -A INPUT -s 192.168.1.112/32 -p tcp --dport 22 -m conntrack --ctstate NEW -j ACCEPT
+   60  -A INPUT -s 192.168.1.112/32 -p tcp --dport 80 -m conntrack --ctstate NEW -j ACCEPT
+   61  -A INPUT -s 192.168.1.112/32 -p tcp --dport 443 -m conntrack --ctstate NEW -j ACCEPT
+   62  COMMIT
+   63  EOF
+   64  cat "$HOME/iptables-lab.rules"
+   65  sudo iptables-restore --test < "$HOME/iptables-lab.rules"
+   66  sudo iptables-restore < "$HOME/iptables-lab.rules"
+   67  sudo iptables -L
+   68  sudo bash <<'SETUP_SQUID'
+   69  set -e
+   70  if ! rpm -q squid >/dev/null 2>&1; then
+   71      dnf -y install squid
+   72  fi
+   73  backup=$(mktemp /etc/squid/squid.conf.before-lab.XXXXXX)
+   74  cp -p /etc/squid/squid.conf "$backup"
+   75  printf 'Резервная копия: %s\n' "$backup"
+   76  candidate=$(mktemp /etc/squid/squid.conf.lab.XXXXXX)
+   77  cat > "$candidate" <<'SQUID_CONF'
+   78  http_port 127.0.0.1:3128
+   79  acl lab_web_ports port 80 443
+   80  acl lab_tls_port port 443
+   81  acl lab_connect method CONNECT
+   82  acl lab_skillfactory dstdomain -n .skillfactory.ru
+   83  acl lab_yandex dstdomain -n ya.ru www.ya.ru yandex.ru www.yandex.ru .yastatic.net
+   84  acl lab_gmail dstdomain -n gmail.com mail.google.com accounts.google.com ssl.gstatic.com www.gstatic.com
+   85  acl lab_mail dstdomain -n mail.ru www.mail.ru e.mail.ru id.mail.ru auth.mail.ru
+   86  acl lab_mail dstdomain -n id.vk.com id.vk.ru login.vk.com login.vk.ru api.vk.com api.vk.ru static.vk.com static.vk.ru
+   87  acl lab_work_hours time MTWHFA 09:00-17:59
+   88  http_access deny !lab_web_ports
+   89  http_access deny lab_connect !lab_tls_port
+   90  http_access deny manager
+   91  http_access allow lab_skillfactory
+   92  http_access allow lab_work_hours lab_yandex
+   93  http_access allow lab_work_hours lab_gmail
+   94  http_access allow lab_work_hours lab_mail
+   95  http_access deny all
+   96  SQUID_CONF
+   97  squid -k parse -f "$candidate"
+   98  cp "$candidate" /etc/squid/squid.conf
+   99  if ! systemctl restart squid; then
+  100      cp -p "$backup" /etc/squid/squid.conf
+  101      printf 'Squid не запустился. Исходный конфиг восстановлен.\n' >&2
+  102      exit 1
+  103  fi
+  104  systemctl is-active squid
+  105  SETUP_SQUID
+  106  date '+%F %T %Z (%A)'
+  107  for site in skillfactory.ru ya.ru mail.google.com e.mail.ru example.org; do     printf '\n%s\n' "$site";     curl --noproxy "" --proxy http://127.0.0.1:3128         --head --max-time 15 --silent --show-error --output /dev/null         --write-out 'Ответ прокси: %{http_connect} | Ответ сайта: %{http_code}\n'         "https://$site/"; done
+  108  date '+%F %T %Z (%A)'
+  109  for site in skillfactory.ru ya.ru mail.google.com e.mail.ru example.org; do     printf '\n%s\n' "$site";     curl --noproxy "" --proxy http://127.0.0.1:3128         --head --max-time 15 --silent --show-error --output /dev/null         --write-out 'Ответ прокси: %{http_connect} | Ответ сайта: %{http_code}\n'         "https://$site/"; done
+  110  cat /etc/os-release
+  111  sudo dnf install -y openvpn easy-rsa iproute iputils tcpdump
+  112  LAB="$(mktemp -d "$HOME/openvpn-lab.XXXXXX")"
+  113  mkdir "$LAB/easy-rsa"
+  114  cp -RL /usr/share/easy-rsa/3/. "$LAB/easy-rsa/"
+  115  cd "$LAB/easy-rsa"
+  116  ./easyrsa init-pki
+  117  EASYRSA_BATCH=1 EASYRSA_REQ_CN=Lab-OpenVPN-CA ./easyrsa build-ca nopass
+  118  ./easyrsa --batch build-server-full vpn-server nopass
+  119  ./easyrsa --batch build-client-full vpn-client nopass
+  120  openvpn --genkey secret "$LAB/tls-crypt.key"
+  121  chmod 600 "$LAB/tls-crypt.key"
+  122  PKI="$LAB/easy-rsa/pki"
+  123  sudo ip netns add ovpn-client
+  124  sudo ip link add ovpn-srv type veth peer name ovpn-cli
+  125  sudo ip link set ovpn-cli netns ovpn-client
+  126  sudo ip addr add 192.0.2.1/30 dev ovpn-srv
+  127  sudo ip link set ovpn-srv up
+  128  sudo ip -n ovpn-client link set lo up
+  129  sudo ip -n ovpn-client addr add 192.0.2.2/30 dev ovpn-cli
+  130  sudo ip -n ovpn-client link set ovpn-cli up
+  131  sudo ip netns exec ovpn-client ping -c 2 192.0.2.1
+  132  sudo ip -br addr show dev ovpn-srv
+  133  sudo ip -n ovpn-client -br addr show dev ovpn-cli
+  134  sudo ip -n ovpn-client route get 192.0.2.1
+  135  sudo ip netns exec ovpn-client ping -c 2 -W 1 192.0.2.1
+  136  sudo ip -n ovpn-client neigh show dev ovpn-cli
+  137  ip route get 192.0.2.2
+  138  ping -I ovpn-srv -c 2 -W 1 192.0.2.2
+  139  sysctl net.ipv4.icmp_echo_ignore_all
+  140  sudo firewall-cmd --state
+  141  cat > "$LAB/server.conf" <<EOF
+  142  local 192.0.2.1
+  143  port 1194
+  144  proto udp
+  145  dev tun0
+  146  topology subnet
+  147  server 10.8.0.0 255.255.255.0
+  148  ca "$PKI/ca.crt"
+  149  cert "$PKI/issued/vpn-server.crt"
+  150  key "$PKI/private/vpn-server.key"
+  151  dh none
+  152  remote-cert-tls client
+  153  tls-crypt "$LAB/tls-crypt.key"
+  154  keepalive 10 60
+  155  verb 3
+  156  EOF
+  157  cat > "$LAB/client.conf" <<EOF
+  158  client
+  159  proto udp
+  160  dev tun0
+  161  remote 192.0.2.1 1194
+  162  nobind
+  163  ca "$PKI/ca.crt"
+  164  cert "$PKI/issued/vpn-client.crt"
+  165  key "$PKI/private/vpn-client.key"
+  166  remote-cert-tls server
+  167  verify-x509-name vpn-server name
+  168  tls-crypt "$LAB/tls-crypt.key"
+  169  verb 3
+  170  EOF
+  171  sudo openvpn --config "$LAB/server.conf"   --log "$LAB/server.log"   --writepid "$LAB/server.pid"   --daemon ovpn-lab-server
+  172  sudo ip netns exec ovpn-client openvpn --config "$LAB/client.conf"   --log "$LAB/client.log"   --writepid "$LAB/client.pid"   --daemon ovpn-lab-client
+  173  sudo tail -n 25 "$LAB/client.log"
+  174  sudo ip -n ovpn-client -br addr show tun0
+  175  sudo ip -n ovpn-client route get 10.8.0.1
+  176  sudo ip netns exec ovpn-client ping -I tun0 -c 4 10.8.0.1
+  177  sudo ss -lunp 'sport = :1194'
+  178  sudo tail -n 40 "$LAB/server.log"
+  179  sudo tail -n 20 "$LAB/client.log"
+  180  sudo timeout 20 tcpdump -ni ovpn-srv 'udp port 1194'
+  181  sudo ss -lunp 'sport = :1194'
+  182  sudo tail -n 40 "$LAB/server.log"
+  183  sudo nft -a list ruleset
+  184  sudo iptables -nvL INPUT --line-numbers
+  185  sudo ip -n ovpn-client route get 10.8.0.1
+  186  sudo ip netns exec ovpn-client ping -I tun0 -c 4 10.8.0.1
+  187  printenv SSH_CONNECTION
+  188  printenv SSH_CONNECTION
+  189  sudo ip netns list
+  190  sudo ip netns exec vpn-cli-39904 ping -I tun0 -c 4 10.8.0.1
+  191  sudo
+  192  LAB="$(mktemp -d "$HOME/openvpn-redos.XXXXXX")"
+  193  VPN_SRV="vpn-srv-$$"
+  194  VPN_CLI="vpn-cli-$$"
+  195  sudo ip netns add "$VPN_SRV"
+  196  sudo ip netns add "$VPN_CLI"
+  197  sudo ip link add "vs$$" type veth peer name "vc$$"
+  198  sudo ip link set "vs$$" netns "$VPN_SRV"
+  199  sudo ip link set "vc$$" netns "$VPN_CLI"
+  200  sudo ip -n "$VPN_SRV" addr add 192.0.2.1/30 dev "vs$$"
+  201  sudo ip -n "$VPN_CLI" addr add 192.0.2.2/30 dev "vc$$"
+  202  sudo ip -n "$VPN_SRV" link set lo up
+  203  sudo ip -n "$VPN_CLI" link set lo up
+  204  sudo ip -n "$VPN_SRV" link set "vs$$" up
+  205  sudo ip -n "$VPN_CLI" link set "vc$$" up
+  206  sudo ip netns exec "$VPN_CLI" ping -c 2 -W 1 192.0.2.1
+  207  mkdir "$LAB/easy-rsa"
+  208  cp -RL /usr/share/easy-rsa/3/. "$LAB/easy-rsa/"
+  209  cd "$LAB/easy-rsa"
+  210  ./easyrsa init-pki
+  211  EASYRSA_BATCH=1 EASYRSA_REQ_CN=Lab-OpenVPN-CA ./easyrsa build-ca nopass
+  212  ./easyrsa --batch build-server-full vpn-server nopass
+  213  ./easyrsa --batch build-client-full vpn-client nopass
+  214  PKI="$LAB/easy-rsa/pki"
+  215  openvpn --genkey secret "$LAB/tls-crypt.key"
+  216  chmod 600 "$LAB/tls-crypt.key"
+  217  cat > "$LAB/server.conf" <<EOF
+  218  local 192.0.2.1
+  219  port 1194
+  220  proto udp4
+  221  dev tun0
+  222  topology subnet
+  223  server 10.8.0.0 255.255.255.0
+  224  ca "$PKI/ca.crt"
+  225  cert "$PKI/issued/vpn-server.crt"
+  226  key "$PKI/private/vpn-server.key"
+  227  dh none
+  228  tls-crypt "$LAB/tls-crypt.key"
+  229  remote-cert-tls client
+  230  verb 3
+  231  EOF
+  232  cat > "$LAB/client.conf" <<EOF
+  233  client
+  234  proto udp4
+  235  dev tun0
+  236  remote 192.0.2.1 1194
+  237  nobind
+  238  ca "$PKI/ca.crt"
+  239  cert "$PKI/issued/vpn-client.crt"
+  240  key "$PKI/private/vpn-client.key"
+  241  tls-crypt "$LAB/tls-crypt.key"
+  242  remote-cert-tls server
+  243  verify-x509-name vpn-server name
+  244  verb 3
+  245  EOF
+  246  sudo ip netns exec "$VPN_SRV" openvpn   --config "$LAB/server.conf" --log "$LAB/server.log"   --daemon ovpn-clean-server
+  247  sudo ip netns exec "$VPN_SRV" ss -lunp 'sport = :1194'
+  248  sudo tail -n 25 -F "$LAB/client.log"
+  249  sudo ip netns exec "$VPN_SRV" ss -lunp 'sport = :1194'
+  250  printf 'Пространство клиента: %s\n' "$VPN_CLI"
+  251  sudo ip netns exec "$VPN_CLI" openvpn --config "$LAB/client.conf"
+  252  sudo
+  253  cat /etc/os-release
+  254  sudo hostnamectl set-hostname mephi-2026.domain.local
+  255  sudo systemctl set-default multi-user.target
+  256  nmcli -f NAME,UUID,TYPE,DEVICE connection show --active
+  257  ip -4 address show
+  258  ip -4 route
+  259  printf 'UUID проводного профиля из вывода nmcli: '
+  260  IFS= read -r net_uuid
+  261  sudo nmcli connection modify uuid "$net_uuid" ipv4.method auto connection.autoconnect yes
+  262  sudo nmcli connection up uuid "$net_uuid"
+  263  ip -4 route
+  264  ping -c 4 8.8.8.8 > "$HOME/ping.out" 2>&1
+  265  cat "$HOME/ping.out"
+  266  sudo dnf repolist
+  267  sudo dnf upgrade --refresh
+  268  sudo dnf install 'dnf-command(download)'
+  269  rpm_dir=$(mktemp -d /tmp/mephi-rpm.XXXXXX)
+  270  dnf download --destdir "$rpm_dir" tcpdump
+  271  rpm -K "$rpm_dir"/tcpdump-*.rpm
+  272  sudo rpm -Uvh "$rpm_dir"/tcpdump-*.rpm
+  273  rpm_arch=$(rpm --eval '%{_arch}')
+  274  echo "$rpm_arch"
+  275  rpm_dir=$(mktemp -d /tmp/mephi-rpm.XXXXXX)
+  276  sudo dnf download --destdir "$rpm_dir" "tcpdump.$rpm_arch"
+  277  ls -lh "$rpm_dir"
+  278  rpm -K "$rpm_dir"/tcpdump-*."$rpm_arch".rpm &&   sudo rpm -Uvh "$rpm_dir"/tcpdump-*."$rpm_arch".rpm
+  279  rpm -q tcpdump
+  280  sudo dnf history > "$HOME/dnf.out"
+  281  ls -lh "$HOME/dnf.out"
+  282  findmnt -no SOURCE /
+  283  lsblk -p -o NAME,SIZE,TYPE,FSTYPE,MOUNTPOINTS
+  284  findmnt -no SOURCE /
+  285  lsblk -p -o NAME,SIZE,TYPE,FSTYPE,MOUNTPOINTS,MODEL
+  286  sudo poweroff
+  287  ip -br -4 addr
+  288  systemctl is-active sshd
+  289  lsblk -p -o NAME,SIZE,TYPE,FSTYPE,MOUNTPOINTS
+  290  sudo wipefs -n /dev/sdb
+  291  sudo parted --script --align optimal /dev/sdb   mklabel gpt mkpart primary ext4 1MiB 100% &&   sudo partprobe /dev/sdb &&   sudo udevadm settle
+  292  lsblk -p /dev/sdb
+  293  sudo mkfs.ext4 -L MEPHI_WEB /dev/sdb1
+  294  sudo blkid /dev/sdb1
+  295  sudo mkdir -p /mephi-web
+  296  sudo grep -nE 'MEPHI_WEB|/mephi-web' /etc/fstab
+  297  sudo cp -a /etc/fstab /etc/fstab.before-mephi
+  298  printf '%s\n' 'LABEL=MEPHI_WEB /mephi-web ext4 defaults 0 2' | sudo tee -a /etc/fstab
+  299  sudo systemctl daemon-reload
+  300  sudo findmnt --verify && sudo mount /mephi-web
+  301  findmnt /mephi-web
+  302  rpm -q nginx
+  303  getenforce
+  304  sudo dnf install nginx
+  305  printf '%s\n' 'Hello from Student: М265299' | sudo tee /mephi-web/index.html >/dev/null
+  306  sudo chmod 0644 /mephi-web/index.html
+  307  sudo semanage fcontext -a -t httpd_sys_content_t '/mephi-web(/.*)?'
+  308  sudo restorecon -RFv /mephi-web
+  309  ls -lZ /mephi-web/index.html
+  310  sudo cp -an /etc/nginx/nginx.conf /etc/nginx/nginx.conf.before-mephi
+  311  sudo tee /etc/nginx/nginx.conf >/dev/null <<'NGINX'
+  312  user nginx;
+  313  worker_processes auto;
+  314  pid /run/nginx.pid;
+  315  events {
+  316      worker_connections 1024;
+  317  }
+  318  http {
+  319      include /etc/nginx/mime.types;
+  320      charset utf-8;
+  321      server {
+  322          listen 80 default_server;
+  323          server_name _;
+  324          root /mephi-web;
+  325          index index.html;
+  326      }
+  327  }
+  328  NGINX
+  329  sudo mkdir -p /etc/systemd/system/nginx.service.d
+  330  printf '[Unit]\nRequiresMountsFor=/mephi-web\n' |   sudo tee /etc/systemd/system/nginx.service.d/mephi-mount.conf >/dev/null
+  331  sudo systemctl daemon-reload
+  332  sudo nginx -t && sudo systemctl enable --now nginx && sudo systemctl reload nginx
+  333  systemctl is-enabled nginx
+  334  systemctl is-active nginx
+  335  curl -fsS http://localhost/
+  336  sudo journalctl -u nginx -b --no-pager > "$HOME/journalctl.out"
+  337  curl -fsS http://localhost/
+  338  getent passwd user1 user2 user3 curator1 curator2 5501 5502 5503
+  339  getent group mephi-dev curators 4444
+  340  sudo groupadd mephi-dev
+  341  sudo groupadd -g 4444 curators
+  342  sudo useradd -m -u 5501 -s /bin/bash -G mephi-dev user1
+  343  sudo useradd -m -u 5502 -s /bin/bash -G mephi-dev user2
+  344  sudo useradd -m -u 5503 -s /bin/bash -G mephi-dev user3
+  345  sudo useradd -m -s /bin/bash -G curators curator1
+  346  sudo useradd -m -s /bin/bash -G curators curator2
+  347  getent passwd 5501
+  348  ps -u user1 -o pid,comm
+  349  sudo usermod -u 5501 -aG mephi-dev user1
+  350  id user1
+  351  id user2
+  352  id user3
+  353  id curator1
+  354  id curator2
+  355  getent group mephi-dev curators
+  356  sudo mkdir -p /data
+  357  sudo install -d -o root -g mephi-dev -m 2770 /data/mephi-2026
+  358  sudo setfacl -m u::rwx,g::rwx,g:curators:r-x,m::rwx,o::--- /data/mephi-2026
+  359  sudo setfacl -d -m u::rwx,g::rwx,g:curators:r-x,m::rwx,o::--- /data/mephi-2026
+  360  getfacl /data/mephi-2026
+  361  sudo -u user1 sh -c 'echo "created by user1" > /data/mephi-2026/acl-demo.txt'
+  362  sudo -u user2 sh -c 'echo "edited by user2" >> /data/mephi-2026/acl-demo.txt'
+  363  sudo -u user3 test -w /data/mephi-2026/acl-demo.txt && echo 'user3: write OK'
+  364  sudo -u curator1 cat /data/mephi-2026/acl-demo.txt
+  365  sudo -u curator2 test ! -w /data/mephi-2026/acl-demo.txt && echo 'curator2: write denied'
+  366  sudo -u nobody test ! -r /data/mephi-2026/acl-demo.txt && echo 'other: read denied'
+  367  tcp_path=$(readlink -f "$(command -v tcpdump)")
+  368  printf '%s\n' "$tcp_path"
+  369  sudo groupadd mephi-capture
+  370  sudo usermod -aG mephi-capture user1
+  371  sudo chown root:mephi-capture "$tcp_path"
+  372  sudo chmod 0750 "$tcp_path"
+  373  sudo setcap cap_net_raw=ep "$tcp_path"
+  374  getcap "$tcp_path" | tee "$HOME/getcap.out"
+  375  (sleep 2; ping -c 1 127.0.0.1 >/dev/null) &
+  376  sudo -u user1 timeout 12 "$tcp_path" -i lo -p -nn -c 1 icmp
+  377  getenforce | tee "$HOME/getenforce.out"
+  378  ls -ldZ /mephi-web /mephi-web/index.html
+  379  sudo grep -n 'pam_pwquality\.so' /etc/pam.d/system-auth /etc/pam.d/password-auth
+  380  sudo cp -an /etc/security/pwquality.conf /etc/security/pwquality.conf.before-mephi
+  381  sudo cp -an /etc/login.defs /etc/login.defs.before-mephi
+  382  sudo sed -i -E   '/^[[:space:]]*(minlen|dcredit|ucredit|lcredit|ocredit)[[:space:]]*=/d; /^[[:space:]]*enforce_for_root([[:space:]]|$)/d'   /etc/security/pwquality.conf
+  383  sudo tee -a /etc/security/pwquality.conf >/dev/null <<'EOF'
+  384  minlen = 12
+  385  dcredit = 0
+  386  ucredit = 0
+  387  lcredit = 0
+  388  ocredit = 0
+  389  enforce_for_root
+  390  EOF
+  391  sudo sed -i -E '/^[[:space:]]*PASS_MAX_DAYS[[:space:]]/d' /etc/login.defs
+  392  printf '\nPASS_MAX_DAYS 90\n' | sudo tee -a /etc/login.defs >/dev/null
+  393  for account in user1 user2 user3 curator1 curator2; do   sudo chage -M 90 "$account"; done
+  394  sudo chage -l user1
+  395  sudo passwd user1
+  396  sudo passwd curator1
+  397  sudo grep -n 'pam_access\.so' /etc/pam.d/login
+  398  sudo cp -an /etc/pam.d/login /etc/pam.d/login.before-mephi
+  399  sudo tee /etc/security/mephi-console.access >/dev/null <<'EOF'
+  400  -:(curators):ALL
+  401  +:ALL:ALL
+  402  EOF
+  403  sudo chmod 0644 /etc/security/mephi-console.access
+  404  sudo sed -i '1i account requisite pam_access.so accessfile=/etc/security/mephi-console.access' /etc/pam.d/login
+  405  sudo restorecon -v /etc/pam.d/login /etc/security/mephi-console.access
+  406  sudo grep -n 'pam_access\.so' /etc/pam.d/login
+  407  if findmnt --mountpoint /mephi-web >/dev/null; then   printf '%s\n' 'Hello from Student: М265299' | sudo tee /mephi-web/index.html >/dev/null;   sudo chmod 0644 /mephi-web/index.html;   sudo restorecon -v /mephi-web/index.html;   curl -fsS http://localhost/ > "$HOME/curl.out" && cat "$HOME/curl.out"; else   printf '%s\n' 'Сначала смонтируй /mephi-web.'; fi
+  408  sudo reboot
+  409  hostnamectl --static
+  410  findmnt /mephi-web
+  411  systemctl is-enabled nginx
+  412  systemctl is-active nginx
+  413  getenforce
+  414  getcap "$(readlink -f "$(command -v tcpdump)")"
+  415  getfacl /data/mephi-2026
+  416  curl -fsS http://localhost/ > "$HOME/curl.out" && cat "$HOME/curl.out"
+  417  history > "$HOME/history.out"

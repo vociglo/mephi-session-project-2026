@@ -1,0 +1,16 @@
+
+#
+# /etc/fstab
+# Created by anaconda on Thu Nov 12 19:48:02 2026
+#
+# Accessible filesystems, by reference, are maintained under '/dev/disk/'.
+# See man pages fstab(5), findfs(8), mount(8) and/or blkid(8) for more info.
+#
+# After editing this file, run 'systemctl daemon-reload' to update systemd
+# units generated from this file.
+#
+/dev/mapper/ro_redos-root /                       ext4    defaults        1 1
+UUID=3b151e89-b1a7-4efc-8df4-eaebaff7d9a5 /boot                   ext4    defaults        1 2
+UUID=7DDA-6C3F          /boot/efi               vfat    iocharset=iso8859-5,codepage=866 0 2
+/dev/mapper/ro_redos-swap none                    swap    defaults        0 0
+LABEL=MEPHI_WEB /mephi-web ext4 defaults 0 2
